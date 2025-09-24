@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Next Game Finder</title>
+  <script>
+    const teams = [
+      ["ANA", "Anaheim Ducks"], ["BOS", "Boston Bruins"], ["BUF", "Buffalo Sabres"],
+      ["CGY", "Calgary Flames"], ["CAR", "Carolina Hurricanes"], ["CHI", "Chicago Blackhawks"], ["COL", "Colorado Avalanche"],
+      ["CBJ", "Columbus Blue Jackets"], ["DAL", "Dallas Stars"], ["DET", "Detroit Red Wings"], ["EDM", "Edmonton Oilers"],
+      ["FLA", "Florida Panthers"], ["LAK", "Los Angeles Kings"], ["MIN", "Minnesota Wild"], ["MTL", "Montreal Canadiens"],
+      ["NSH", "Nashville Predators"], ["NJD", "New Jersey Devils"], ["NYI", "New York Islanders"], ["NYR", "New York Rangers"],
+      ["OTT", "Ottawa Senators"], ["PHI", "Philadelphia Flyers"], ["PIT", "Pittsburgh Penguins"], ["SJS", "San Jose Sharks"],
+      ["SEA", "Seattle Kraken"], ["STL", "St. Louis Blues"], ["TBL", "Tampa Bay Lightning"], ["TOR", "Toronto Maple Leafs"], ["UTA", "Utah Mammoth"],
+      ["VAN", "Vancouver Canucks"], ["VGK", "Vegas Golden Knights"], ["WSH", "Washington Capitals"], ["WPG", "Winnipeg Jets"]
+    ];
+    window.onload = () => {
+      const sel = document.getElementById('teamInput');
+      teams.forEach(([abbr, name]) => {
+        const opt = document.createElement('option');
+        opt.value = abbr; opt.textContent = name;
+        sel.appendChild(opt);
+      });
+    };
+    async function fetchNextGame() {
+      const team = document.getElementById('teamInput').value.trim();
+      if (!team) {
+        alert("Please enter a team name");
+        return;
+      }
+
+      try {
+        const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+        const response = await fetch(`/next-game/${encodeURIComponent(team)}`);
+        if (!response.ok) {
+          throw new Error(`Server error: ${response.status}`);
+        }
+        const data = await response.json();
+        const date = await fetch("/to-timezone", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ utcTime: data["startTimeUTC"], timeZone: timeZone })
+        });
+        dateInfo = await date.json();
+       //document.getElementById('result').textContent = JSON.stringify(data, null, 2);
+       if (data["homeTeam"]["abbrev"] === team) {
+         opponent = data["awayTeam"]["commonName"]["default"];
+       } else if (data["awayTeam"]["abbrev"] === team) {
+         opponent = data["homeTeam"]["commonName"]["default"];
+       } else {
+         opponent = "Unknown";
+       }
+       document.getElementById('result').textContent = `Next game for ${team} is on ${data["gameDate"]}: against ${opponent} at ${dateInfo["localTime"]}`;
+       document.getElementById('homeTeamPhoto').src = data["homeTeam"]["logo"];
+       document.getElementById('awayTeamPhoto').src = data["awayTeam"]["logo"];
+      } catch (err) {
+        document.getElementById('result').textContent = `Error: ${err.message}`;
+      }
+    }
+  </script>
+</head>
+<body>
+  <h1>Next Game Lookup</h1>
+  <select id="teamInput"><option value="">Select a team</option></select>
+  <button onclick="fetchNextGame()">Get Next Game</button>
+
+  <h2>Result:</h2>
+  <pre id="result"></pre>
+  <div style="display: flex; align-items: center; justify-content: center; gap: 32px; margin: 24px 0;">
+    <img id="homeTeamPhoto" alt="Home Team Logo" style="max-width:200px; max-height:200px;"/>
+    <span style="font-size: 2.5rem; font-weight: bold;">at</span>
+    <img id="awayTeamPhoto" alt="Away Team Logo" style="max-width:200px; max-height:200px;"/>
+  </div>
+</body>
+</html>
