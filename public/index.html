@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8">
   <title>Next Game Finder</title>
@@ -41,35 +42,64 @@
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ utcTime: data["startTimeUTC"], timeZone: timeZone })
         });
-        dateInfo = await date.json();
-       //document.getElementById('result').textContent = JSON.stringify(data, null, 2);
-       if (data["homeTeam"]["abbrev"] === team) {
-         opponent = data["awayTeam"]["commonName"]["default"];
-       } else if (data["awayTeam"]["abbrev"] === team) {
-         opponent = data["homeTeam"]["commonName"]["default"];
-       } else {
-         opponent = "Unknown";
-       }
-       document.getElementById('result').textContent = `Next game for ${team} is on ${data["gameDate"]}: against ${opponent} at ${dateInfo["localTime"]}`;
-       document.getElementById('homeTeamPhoto').src = data["homeTeam"]["logo"];
-       document.getElementById('awayTeamPhoto').src = data["awayTeam"]["logo"];
+        const dateInfo = await date.json();
+
+        let opponent;
+        if (data["homeTeam"]["abbrev"] === team) {
+          opponent = data["awayTeam"]["commonName"]["default"];
+        } else if (data["awayTeam"]["abbrev"] === team) {
+          opponent = data["homeTeam"]["commonName"]["default"];
+        } else {
+          opponent = "Unknown";
+        }
+       document.getElementById('gameDateTime').textContent = `Date: ${data["gameDate"]} — Time: ${dateInfo["localTime"]}`;
+        document.getElementById('homeTeamPhoto').src = data["homeTeam"]["logo"];
+        document.getElementById('awayTeamPhoto').src = data["awayTeam"]["logo"];
+        console.log("getting record")
+
+        // Fetch records for both teams
+        const [homeRecord, awayRecord] = await Promise.all([
+          fetch(`/record/${encodeURIComponent(data["homeTeam"]["abbrev"])}`).then(r => r.json()),
+          fetch(`/record/${encodeURIComponent(data["awayTeam"]["abbrev"])}`).then(r => r.json())
+        ]);
+        console.log(homeRecord, awayRecord);
+        document.getElementById('recordDisplay').innerHTML =
+          `<div style="display: flex; justify-content: center; gap: 32px;">
+        <div style="width:200px; text-align:center;">
+          <strong>${data["homeTeam"]["commonName"]["default"]}</strong><br>
+          ${homeRecord["teamStanding"]["wins"]}-${homeRecord["teamStanding"]["losses"]}-${homeRecord["teamStanding"]["otLosses"]} (${homeRecord["teamStanding"]["streakCount"]}${homeRecord["teamStanding"]["streakCode"]})<br>
+          ${homeRecord["teamStanding"]["points"]} Points
+        </div>
+        <div style="width:200px; text-align:center;">
+          <strong>${data["awayTeam"]["commonName"]["default"]}</strong><br>
+          ${awayRecord["teamStanding"]["wins"]}-${awayRecord["teamStanding"]["losses"]}-${awayRecord["teamStanding"]["otLosses"]} (${awayRecord["teamStanding"]["streakCount"]}${awayRecord["teamStanding"]["streakCode"]})<br>
+          ${awayRecord["teamStanding"]["points"]} Points
+        </div>
+      </div>`;
       } catch (err) {
         document.getElementById('result').textContent = `Error: ${err.message}`;
+        document.getElementById('recordDisplay').textContent = '';
       }
     }
   </script>
 </head>
+
 <body>
   <h1>Next Game Lookup</h1>
-  <select id="teamInput"><option value="">Select a team</option></select>
+  <select id="teamInput">
+    <option value="">Select a team</option>
+  </select>
   <button onclick="fetchNextGame()">Get Next Game</button>
 
   <h2>Result:</h2>
-  <pre id="result"></pre>
+  <div id="result" style="margin-bottom: 16px; font-size: 1.2rem;"></div>
   <div style="display: flex; align-items: center; justify-content: center; gap: 32px; margin: 24px 0;">
-    <img id="homeTeamPhoto" alt="Home Team Logo" style="max-width:200px; max-height:200px;"/>
+    <img id="homeTeamPhoto" alt="Home Team Logo" style="max-width:200px; max-height:200px;" />
     <span style="font-size: 2.5rem; font-weight: bold;">at</span>
-    <img id="awayTeamPhoto" alt="Away Team Logo" style="max-width:200px; max-height:200px;"/>
+    <img id="awayTeamPhoto" alt="Away Team Logo" style="max-width:200px; max-height:200px;" />
   </div>
+  <div id="recordDisplay" style="text-align: center; font-size: 1.5rem; margin-bottom: 24px;"></div>
+  <div id="gameDateTime" style="text-align: center; font-size: 1.3rem; margin-bottom: 16px;"></div>
 </body>
+
 </html>

@@ -70,6 +70,4 @@ async function displayStandings(option) {
    }
 }
 
-displayStandings(3);
-
 module.exports = { getStandings, listStandingsByConference, listStandingsByDivision, displayStandings };

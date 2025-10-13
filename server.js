@@ -8,6 +8,7 @@ const {
     getTeamWeeklySchedule,
     getNextGame
 } = require('./schedule');
+const { getStandings, listStandingsByConference, listStandingsByDivision, displayStandings } = require('./standings');
 
 const app = express();
 app.use(cors());
@@ -80,6 +81,29 @@ app.post("/to-timezone", (req, res) => {
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
+});
+
+app.get('/record/:team', async (req, res) => {
+    const {team} = req.params;
+    if (!team) {
+        return res.status(400).json({ error: "Team is required" });
+    }
+    try {
+        const standings = await getStandings();
+        let teamStanding = null;
+        for (let i = 0; i < standings["standings"].length; i++) {
+            if (standings["standings"][i]["teamAbbrev"]["default"] === team) {
+                teamStanding = standings["standings"][i];
+                break;
+            }
+        }
+        res.json({
+            teamStanding: teamStanding
+        });
+    } catch (err) {
+        console.log(err)
+        res.status(500).json({ error: err.message });
+    }
 });
 
 app.use(express.static(path.join(__dirname, 'public')));
