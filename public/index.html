@@ -52,7 +52,12 @@
         } else {
           opponent = "Unknown";
         }
-       document.getElementById('gameDateTime').textContent = `Date: ${data["gameDate"]} — Time: ${dateInfo["localTime"]}`;
+        writtenDate = new Date(data["gameDate"]).toLocaleDateString('en-US', {timeZone:'UTC', year: 'numeric', month: 'long', day: 'numeric' });
+       document.getElementById('gameDateTime').textContent = `Date: ${writtenDate} — Time: ${dateInfo["localTime"]}`;
+       document.getElementById('gameDateTime').innerHTML = 
+       '<div style="display: flex; justify-content: center; gap: 32px;"></div>' +
+       `<div><strong>Date:</strong> ${writtenDate}</div>` +
+       `<div><strong>Time:</strong> ${dateInfo["localTime"]}</div>`;
         document.getElementById('homeTeamPhoto').src = data["homeTeam"]["logo"];
         document.getElementById('awayTeamPhoto').src = data["awayTeam"]["logo"];
         console.log("getting record")
